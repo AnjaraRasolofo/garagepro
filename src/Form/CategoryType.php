@@ -1,0 +1,3 @@
+<?php
+namespace App\Form; use App\Entity\Category; use Symfony\Component\Form\AbstractType; use Symfony\Component\Form\Extension\Core\Type\TextareaType; use Symfony\Component\Form\FormBuilderInterface; use Symfony\Component\OptionsResolver\OptionsResolver;
+final class CategoryType extends AbstractType {public function buildForm(FormBuilderInterface $b,array $o):void{$b->add('name',null,['label'=>'Nom','attr'=>['placeholder'=>'Ex. Filtration']])->add('description',TextareaType::class,['label'=>'Description','required'=>false,'attr'=>['rows'=>5]]);}public function configureOptions(OptionsResolver $r):void{$r->setDefaults(['data_class'=>Category::class]);}}

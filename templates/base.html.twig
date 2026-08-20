@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>{% block title %}Garage CM{% endblock %}</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <link rel="stylesheet" href="/css/customer.css">
+    <link rel="stylesheet" href="/css/vehicle.css">
+    <link rel="stylesheet" href="/css/stock.css">
+    <link rel="stylesheet" href="/css/employee-supplier.css">
+    <link rel="stylesheet" href="/css/workshop-modules.css">
+</head>
+<body>
+<header>
+    <a class="brand" href="{{ path('app_dashboard') }}">Garage<span> CM</span></a>
+    <button class="nav-toggle" data-nav-toggle>☰</button>
+    <nav>
+        <a href="{{ path('app_dashboard') }}">Tableau de bord</a>
+        <a href="{{ path('app_customers') }}">Clients</a>
+        <a href="{{ path('app_vehicles') }}">Véhicules</a>
+        <a href="{{ path('app_repairs') }}">Réparations</a>
+        <a href="{{ path('app_stock') }}">Stock</a>
+        <a href="{{ path('app_billing') }}">Facturation</a>
+        <span class="nav-secondary">
+            <a href="{{ path('app_employees') }}">Employés</a>
+            <a href="{{ path('app_appointments') }}">Rendez-vous</a>
+            <a href="{{ path('app_quotes') }}">Devis</a>
+            <a href="{{ path('app_suppliers') }}">Achats</a>
+            <a href="{{ path('app_complaints') }}">SAV</a>
+            <a href="{{ path('app_rules') }}">Règles</a>
+        </span>
+        <form class="header-search" action="{{ path('app_search') }}" method="get"><input name="q" placeholder="Recherche globale…" value="{{ app.request.query.get('q') }}"></form>
+        <a href="{{ path('app_logout') }}">Déconnexion</a>
+    </nav>
+</header>
+<main>
+    <div class="userbar"><span>{{ app.user.userIdentifier }}</span><span class="badge">{{ app.user.roles|first|replace({'ROLE_':''}) }}</span></div>
+    {% for message in app.flashes('success') %}<div class="alert success">{{ message }}</div>{% endfor %}
+    {% for message in app.flashes('error') %}<div class="alert error">{{ message }}</div>{% endfor %}
+    {% block body %}{% endblock %}
+</main>
+<footer>2015 - Garage Centrale Mécanique</footer>
+<script src="/js/app.js"></script>
+<script src="/js/workshop-modules.js"></script>
+<script src="/js/timeline.js"></script>
+<script>
+    document.addEventListener('click', function (event) {
+        document.querySelectorAll('.context-menu[open]').forEach(function (menu) {
+            if (!menu.contains(event.target)) {
+                menu.removeAttribute('open');
+            }
+        });
+    });
+
+    document.querySelectorAll('.context-menu').forEach(function (menu) {
+        menu.addEventListener('toggle', function () {
+            if (!menu.open) return;
+
+            document.querySelectorAll('.context-menu[open]').forEach(function (otherMenu) {
+                if (otherMenu !== menu) {
+                    otherMenu.removeAttribute('open');
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>

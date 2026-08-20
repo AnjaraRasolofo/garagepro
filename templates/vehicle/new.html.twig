@@ -1,0 +1,3 @@
+{% extends 'base.html.twig' %}
+{% block title %}Nouveau véhicule · Garage CM{% endblock %}
+{% block body %}<div class="vehicle-form-page"><a href="{{ path('app_vehicles') }}" class="customer-back-link">← Retour aux véhicules</a><section class="vehicle-form-card"><div class="vehicle-form-head"><div class="vehicle-form-icon">🚗</div><div><span class="customer-form-kicker">Parc automobile</span><h1>Enregistrer un véhicule</h1><p>Associez le véhicule à son propriétaire et complétez sa fiche technique.</p></div></div>{% include 'vehicle/_form.html.twig' with {submit_label:'Enregistrer le véhicule'} %}</section></div>{% endblock %}

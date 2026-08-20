@@ -1,0 +1,78 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique de {{ customer.firstname }} {{ customer.lastname }} · Garage CM{% endblock %}
+
+{% block body %}
+<div class="customer-history-page">
+    <a href="{{ path('app_customers') }}" class="customer-back-link">← Retour aux clients</a>
+
+    <section class="customer-history-hero">
+        <div class="customer-history-identity">
+            <div class="customer-history-avatar" aria-hidden="true">
+                {{ customer.firstname|first|upper }}{{ customer.lastname|first|upper }}
+            </div>
+            <div>
+                <span class="customer-form-kicker">Dossier client</span>
+                <h1>{{ customer.firstname }} {{ customer.lastname }}</h1>
+                <div class="customer-history-contact">
+                    <span>{{ customer.phone|default('Téléphone non renseigné') }}</span>
+                    <span>{{ customer.email|default('E-mail non renseigné') }}</span>
+                    <span>{{ customer.address|default('Adresse non renseignée') }}</span>
+                </div>
+            </div>
+        </div>
+        <a class="button secondary" href="{{ path('app_customer_edit', {id: customer.id}) }}">Modifier la fiche</a>
+    </section>
+
+    <section class="customer-history-stats" aria-label="Résumé de l’activité du client">
+        <article><span class="history-stat-icon">🚗</span><div><strong>{{ vehicles|length }}</strong><small>Véhicules</small></div></article>
+        <article><span class="history-stat-icon">🔧</span><div><strong>{{ repairs|length }}</strong><small>Réparations</small></div></article>
+        <article><span class="history-stat-icon">🧾</span><div><strong>{{ invoices|length }}</strong><small>Factures</small></div></article>
+        <article><span class="history-stat-icon">💳</span><div><strong>{{ payments|length }}</strong><small>Paiements</small></div></article>
+    </section>
+
+    <div class="customer-history-grid">
+        <section class="customer-history-card">
+            <div class="history-card-head"><div><span class="history-card-icon">🚗</span><h2>Véhicules</h2></div><span class="history-count">{{ vehicles|length }}</span></div>
+            <div class="history-card-body history-list">
+                {% for v in vehicles %}
+                    <div class="history-list-item">
+                        <div><strong>{{ v.number }}</strong><small>{{ v.brand }} {{ v.model }}{% if v.mileage is defined and v.mileage %} · {{ v.mileage|number_format(0, ',', ' ') }} km{% endif %}</small></div>
+                        <a class="button small secondary" href="{{ path('app_vehicle_history', {id: v.id}) }}">Ouvrir</a>
+                    </div>
+                {% else %}<div class="history-empty">Aucun véhicule enregistré.</div>{% endfor %}
+            </div>
+        </section>
+
+        <section class="customer-history-card">
+            <div class="history-card-head"><div><span class="history-card-icon">🔧</span><h2>Réparations</h2></div><span class="history-count">{{ repairs|length }}</span></div>
+            <div class="history-card-body history-list">
+                {% for r in repairs %}
+                    <div class="history-list-item">
+                        <div><strong>{{ r.reference }}</strong><small>{{ r.date }} · {{ r.registration }}</small></div>
+                        <a class="button small secondary" href="{{ path('app_repair_timeline', {id: r.id}) }}">Voir le dossier</a>
+                    </div>
+                {% else %}<div class="history-empty">Aucune réparation enregistrée.</div>{% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <div class="customer-history-grid">
+        <section class="customer-history-card">
+            <div class="history-card-head"><div><span class="history-card-icon">🧾</span><h2>Factures</h2></div><span class="history-count">{{ invoices|length }}</span></div>
+            <div class="history-card-body history-table"><table><thead><tr><th>Facture</th><th>Date</th><th>Total</th><th>Payé</th><th>Statut</th></tr></thead><tbody>
+                {% for i in invoices %}<tr><td><strong>{{ i.invoice_number }}</strong></td><td>{{ i.invoice_date }}</td><td class="money">{{ i.total|number_format(0, ',', ' ') }} Ar</td><td class="money">{{ i.paid_amount|number_format(0, ',', ' ') }} Ar</td><td><span class="badge">{{ i.status }}</span></td></tr>
+                {% else %}<tr><td colspan="5" class="history-empty">Aucune facture enregistrée.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </section>
+
+        <section class="customer-history-card">
+            <div class="history-card-head"><div><span class="history-card-icon">💳</span><h2>Paiements</h2></div><span class="history-count">{{ payments|length }}</span></div>
+            <div class="history-card-body history-table"><table><thead><tr><th>Date</th><th>Facture</th><th>Mode</th><th>Montant</th></tr></thead><tbody>
+                {% for p in payments %}<tr><td>{{ p.paid_at }}</td><td><strong>{{ p.invoice_number }}</strong></td><td>{{ p.method }}</td><td class="money">{{ p.amount|number_format(0, ',', ' ') }} Ar</td></tr>
+                {% else %}<tr><td colspan="4" class="history-empty">Aucun paiement enregistré.</td></tr>{% endfor %}
+            </tbody></table></div>
+        </section>
+    </div>
+</div>
+{% endblock %}

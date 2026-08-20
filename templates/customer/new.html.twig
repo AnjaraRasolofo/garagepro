@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau client{% endblock %}
+
+
+{% block body %}
+    <div class="customer-form-page">
+        <a href="{{ path('app_customers') }}" class="customer-back-link">← Retour aux clients</a>
+        
+        <section class="customer-form-card">
+            <div class="customer-form-head">
+                <div class="customer-form-icon" aria-hidden="true">👤</div>
+                <div>
+                    <span class="customer-form-kicker">Fiche client</span>
+                    <h1>Créer un nouveau client</h1>
+                    <p>Renseignez les coordonnées utiles au suivi du client.</p>
+                </div>
+            </div>
+
+            {{ form_start(customerForm, {attr: {novalidate: 'novalidate'}}) }}
+            <div class="customer-form-body">
+                {{ form_errors(customerForm) }}
+                <div class="section-title mb-4">Identité et catégorie</div>
+                <div class="customer-form-grid customer-grid-three">
+                    <div class="col-lg-4">{{ form_row(customerForm.type) }}</div>
+                    <div class="col-lg-4">{{ form_row(customerForm.firstname) }}</div>
+                    <div class="col-lg-4">{{ form_row(customerForm.lastname) }}</div>
+                </div>
+
+                <div class="section-title mt-4 mb-4">Coordonnées</div>
+                <div class="customer-form-grid customer-grid-two">
+                    <div class="col-md-6">{{ form_row(customerForm.phone) }}</div>
+                    <div class="col-md-6">{{ form_row(customerForm.email) }}</div>
+                    <div class="col-12">{{ form_row(customerForm.address) }}</div>
+                </div>
+            </div>
+            <div class="customer-action-bar">
+                <small><span>*</span> Les champs obligatoires sont signalés automatiquement.</small>
+               <div class="customer-form-actions">
+                    <a href="{{ path('app_customers') }}" class="button secondary">Annuler</a>
+                    <button type="submit" name="saveAndVehicle" value="1" class="button secondary">Enregistrer + ajouter véhicule</button>
+                    <button type="submit" class="button">Enregistrer le client</button>
+                </div>
+            </div>
+            {{ form_end(customerForm) }}
+        </section>
+</div>
+{% endblock %}

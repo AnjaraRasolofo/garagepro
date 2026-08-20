@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+{% block title %}Rendez-vous · Garage CM{% endblock %}
+{% block body %}
+{% set statusLabels = {
+    'SCHEDULED': 'Planifié',
+    'CONFIRMED': 'Confirmé',
+    'IN_PROGRESS': 'En cours',
+    'COMPLETED': 'Terminé',
+    'CANCELLED': 'Annulé',
+    'CANCELED': 'Annulé',
+    'NO_SHOW': 'Client absent',
+    'POSTPONED': 'Reporté'
+} %}
+<div class="module-page">
+<div class="title">
+    <div>
+        <h1>Rendez-vous</h1>
+        <p>Planification et suivi des entrées à l’atelier.</p>
+    </div>
+    <a class="button" href="{{ path('app_appointment_new') }}">+ Nouveau rendez-vous</a>
+</div>
+<div class="module-stats">
+    <article><span>📅</span>
+    <div>
+        <strong>{{ stats.total }}</strong><small>rendez-vous affichés</small>
+    </div>
+    </article><article><span>☀️</span>
+    <div>
+        <strong>{{ stats.today }}</strong><small>aujourd’hui</small>
+        </div>
+    </article><article><span>✓</span><div><strong>{{ stats.confirmed }}</strong><small>confirmés</small></div></article></div>
+<section class="panel"><form class="module-toolbar" method="get"><input name="search" value="{{ search }}" placeholder="Client, immatriculation ou motif…"><select name="status"><option value="">Tous les statuts</option>{% for s in statuses %}{% set statusKey = s.value|upper %}<option value="{{ s.value }}" {{ status == s.value ? 'selected' }}>{{ statusLabels[statusKey] ?? (s.value|replace({'_':' '})|lower|capitalize) }}</option>{% endfor %}</select><button class="button secondary">Filtrer</button></form>
+<div class="table">
+    <table>
+        <thead>
+            <tr>
+                <th>Date et heure</th>
+                <th>Client</th>
+                <th>Véhicule</th>
+                <th>Motif</th>
+                <th>Statut</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for a in appointments %}{% set appointmentStatusKey = a.status.value|upper %}
+        <tr>
+            <td><strong>{{ a.scheduledAt|date('d/m/Y') }}</strong><br><small>{{ a.scheduledAt|date('H:i') }}</small></td>
+            <td>{{ a.customer.firstname }} {{ a.customer.lastname }}</td>
+            <td><a href="{{ path('app_vehicle_history',{id:a.vehicle.id}) }}">{{ a.vehicle.number }}</a><br><small>{{ a.vehicle.brand }} {{ a.vehicle.model }}</small></td>
+            <td>{{ a.reason|slice(0,48) }}{{ a.reason|length > 48 ? '…' }}</td>
+            <td><span class="badge status-{{ a.status.value|lower }}">{{ statusLabels[appointmentStatusKey] ?? (a.status.value|replace({'_':' '})|lower|capitalize) }}</span></td>
+            <td>
+                <details class="context-menu"><summary>⋮</summary>
+                    <div class="context-menu-dropdown">
+                        <a href="{{ path('app_appointment_edit',{id:a.id}) }}"><span>✏️</span> Modifier</a>
+                        {% if a.repair %}
+                        <a href="{{ path('app_repair_timeline',{id:a.repair.id}) }}">
+                            <span aria-hidden="true">🔧</span>
+                            Voir la réparation
+                        </a>
+                        {% else %}
+                            <form method="post" action="{{ path('app_appointment_status',{id:a.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('appointment-status-'~a.id) }}">
+                                <input type="hidden" name="status" value="CANCELLED">
+                                <button>
+                                    <span aria-hidden="true">✕</span>
+                                    Annuler
+                                </button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </details>
+            </td>
+        </tr>
+{% else %}<tr><td colspan="6" class="empty">Aucun rendez-vous trouvé.</td></tr>{% endfor %}</tbody></table></div></section></div>
+{% endblock %}

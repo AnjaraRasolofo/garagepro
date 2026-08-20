@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier {{ customer.firstname }} {{ customer.lastname }} · Garage CM{% endblock %}
+
+{% block body %}
+<div class="customer-form-page">
+    <a href="{{ path('app_customers') }}" class="customer-back-link">← Retour aux clients</a>
+    
+    <section class="customer-form-card">
+        <div class="customer-form-head">
+            <div class="customer-form-icon customer-form-icon-edit" aria-hidden="true">✎</div>
+            <div>
+                <span class="customer-form-kicker">Mise à jour de la fiche</span>
+                <h1>Modifier le client</h1>
+                <p>Actualisez les informations de {{ customer.firstname }} {{ customer.lastname }}.</p>
+            </div>
+        </div>
+
+        {{ form_start(customerForm, {attr: {novalidate: 'novalidate'}}) }}
+        <div class="customer-form-body">
+            {{ form_errors(customerForm) }}
+            <div class="customer-edit-notice">
+                <span class="customer-edit-notice-icon" aria-hidden="true">i</span>
+                <div><strong>Modification du client n° {{ customer.id }}</strong><small>Les données actuelles sont déjà affichées dans les champs.</small></div>
+            </div>
+
+            <h2 class="customer-section-title">Identité et catégorie</h2>
+            <div class="customer-form-grid customer-grid-three">
+                <div>{{ form_row(customerForm.type) }}</div>
+                <div>{{ form_row(customerForm.firstname) }}</div>
+                <div>{{ form_row(customerForm.lastname) }}</div>
+            </div>
+
+            <h2 class="customer-section-title customer-section-space">Coordonnées</h2>
+            <div class="customer-form-grid customer-grid-two">
+                <div>{{ form_row(customerForm.phone) }}</div>
+                <div>{{ form_row(customerForm.email) }}</div>
+                <div class="customer-full-width">{{ form_row(customerForm.address) }}</div>
+            </div>
+        </div>
+
+        <div class="customer-action-bar">
+            <small><span>*</span> Vérifiez les informations avant d’enregistrer.</small>
+            <div class="customer-form-actions">
+                <a href="{{ path('app_customer_history', {id: customer.id}) }}" class="button secondary">Voir l’historique</a>
+                <a href="{{ path('app_customers') }}" class="button secondary">Annuler</a>
+                <button type="submit" class="button">Enregistrer les modifications</button>
+            </div>
+        </div>
+        {{ form_end(customerForm) }}
+    </section>
+</div>
+{% endblock %}

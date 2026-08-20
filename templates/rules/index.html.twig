@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}{% block title %}Règles de gestion · GaragePro{% endblock %}{% block body %}
+<div class="title"><div><h1>Règles de gestion</h1><p>Référentiel opérationnel appliqué par l’API Symfony.</p></div></div>
+{% set rules=[
+['RG-01 · Propriété du véhicule','Un véhicule appartient à un client actif. Le rendez-vous doit désigner ce même client et ce même véhicule.','Clients / Véhicules'],
+['RG-02 · Unicité automobile','L’immatriculation est unique. Le numéro de châssis doit permettre d’identifier durablement le véhicule.','Véhicules'],
+['RG-03 · Rendez-vous futur','Un nouveau rendez-vous doit être planifié dans le futur et comporter un motif.','Rendez-vous'],
+['RG-04 · Conversion en ordre','Un rendez-vous ne peut générer qu’un seul ordre de réparation et doit concerner le véhicule de cet ordre.','Réparations'],
+['RG-05 · Diagnostic traçable','Chaque diagnostic est rattaché à un ordre et à l’employé qui l’a réalisé.','Diagnostic'],
+['RG-06 · Devis détaillé','Un devis contient au moins une ligne. Les montants sont recalculés par le serveur.','Devis'],
+['RG-07 · Acceptation définitive','Un devis accepté ne peut plus revenir à un statut antérieur.','Devis'],
+['RG-08 · Affectation des travaux','Une intervention peut mobiliser plusieurs employés avec rôle, heures et coût individualisés.','Atelier'],
+['RG-09 · Consommation de pièces','Chaque pièce utilisée est liée à une intervention et doit produire une sortie de stock.','Atelier / Stock'],
+['RG-10 · Stock non négatif','Une sortie est refusée si la quantité disponible du magasin est insuffisante.','Stock'],
+['RG-11 · Traçabilité du stock','Chaque entrée, sortie, retour, perte ou transfert produit un mouvement daté et justifié.','Stock'],
+['RG-12 · Réception fournisseur','Une réception ne peut dépasser la quantité commandée et alimente le magasin choisi.','Achats'],
+['RG-13 · Facture unique','Une réparation ne peut générer qu’une seule facture. Les lignes restent historisées.','Facturation'],
+['RG-14 · Paiement sécurisé','Un paiement est positif et la somme des paiements validés ne dépasse jamais le total de la facture.','Paiements'],
+['RG-15 · Statut financier','La facture devient partiellement payée ou payée selon le cumul réellement validé.','Facturation'],
+['RG-16 · Contrôle qualité','Un véhicule ne peut être livré qu’après un contrôle qualité conforme.','Qualité'],
+['RG-17 · Livraison traçable','La livraison conserve la date, le kilométrage, le réceptionnaire et l’employé responsable.','Livraison'],
+['RG-18 · Garantie valide','La date de fin de garantie est postérieure à son début et peut être limitée par kilométrage.','SAV'],
+['RG-19 · Réclamation résolue','Une réclamation déclarée résolue doit obligatoirement préciser sa résolution.','SAV'],
+['RG-20 · Sécurité et audit','Les comptes inactifs sont bloqués et les changements sensibles sont inscrits dans le journal d’audit.','Sécurité']
+] %}
+<div class="grid equal">{% for rule in rules %}<article class="rule"><b>{{ rule[0] }}</b><span>{{ rule[1] }}</span><small>Module : {{ rule[2] }}</small></article>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+<form class="module-form-card" method="post" data-dependent-vehicles>
+    <input type="hidden" name="_token" value="{{ csrf_token(appointment.id ? 'appointment-form-' ~ appointment.id : 'appointment-form') }}">
+
+    <div class="module-form-head">
+        <span>📅</span>
+        <div>
+            <h1>{{ appointment.id ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous' }}</h1>
+            <p>Les véhicules sont filtrés selon le client sélectionné.</p>
+        </div>
+    </div>
+
+    <div class="module-form-body">
+        <section>
+            <h2>Client et véhicule</h2>
+            <div class="form-grid two">
+                <label>
+                    Client
+                    <select name="customerId" required data-customer-select>
+                        <option value="">Sélectionner</option>
+                        {% for c in customers %}
+                            <option value="{{ c.id }}" {{ appointment.customer and appointment.customer.id == c.id ? 'selected' }}>
+                                {{ c.firstname }} {{ c.lastname }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label>
+                    Véhicule
+                    <select name="vehicleId" required data-vehicle-select>
+                        <option value="">Sélectionnez d’abord un client</option>
+                        {% for v in vehicles %}
+                            <option
+                                value="{{ v.id }}"
+                                data-customer="{{ v.customer.id }}"
+                                {{ appointment.vehicle and appointment.vehicle.id == v.id ? 'selected' }}
+                            >
+                                {{ v.number }} · {{ v.brand }} {{ v.model }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+        </section>
+
+        <section>
+            <h2>Planification</h2>
+            <div class="form-grid two">
+                <label>
+                    Date et heure
+                    <input
+                        type="datetime-local"
+                        name="scheduledAt"
+                        required
+                        value="{{ appointment.scheduledAt ? appointment.scheduledAt|date('Y-m-d\\TH:i') }}"
+                    >
+                </label>
+
+                <label>
+                    Statut
+                    <select name="status">
+                        {% for s in statuses %}
+                            {% set statusValue = s.value|upper %}
+                            <option value="{{ s.value }}" {{ appointment.status.value == s.value ? 'selected' }}>
+                                {% if statusValue == 'SCHEDULED' %}
+                                    Planifié
+                                {% elseif statusValue == 'CONFIRMED' %}
+                                    Confirmé
+                                {% elseif statusValue == 'IN_PROGRESS' %}
+                                    En cours
+                                {% elseif statusValue == 'COMPLETED' %}
+                                    Terminé
+                                {% elseif statusValue == 'CANCELLED' or statusValue == 'CANCELED' %}
+                                    Annulé
+                                {% elseif statusValue == 'NO_SHOW' %}
+                                    Client absent
+                                {% elseif statusValue == 'POSTPONED' %}
+                                    Reporté
+                                {% else %}
+                                    {{ s.value|replace({'_': ' '})|lower|capitalize }}
+                                {% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label class="full">
+                    Motif
+                    <textarea name="reason" required rows="3">{{ appointment.reason }}</textarea>
+                </label>
+
+                <label class="full">
+                    Commentaire
+                    <textarea name="comment" rows="3">{{ appointment.comment }}</textarea>
+                </label>
+            </div>
+        </section>
+    </div>
+
+    <div class="module-actions">
+        <a class="button secondary" href="{{ path('app_appointments') }}">Annuler</a>
+        <button class="button" type="submit">Enregistrer</button>
+    </div>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-dependent-vehicles]').forEach(function (form) {
+        const customerSelect = form.querySelector('[data-customer-select]');
+        const vehicleSelect = form.querySelector('[data-vehicle-select]');
+
+        if (!customerSelect || !vehicleSelect) {
+            return;
+        }
+
+        const allVehicles = Array.from(vehicleSelect.options)
+            .filter(function (option) {
+                return option.value !== '';
+            })
+            .map(function (option) {
+                return option.cloneNode(true);
+            });
+
+        function refreshVehicles(keepCurrentVehicle) {
+            const customerId = customerSelect.value;
+            const currentVehicleId = keepCurrentVehicle ? vehicleSelect.value : '';
+
+            vehicleSelect.innerHTML = '';
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = customerId
+                ? 'Sélectionner un véhicule'
+                : 'Sélectionnez d’abord un client';
+            vehicleSelect.appendChild(placeholder);
+
+            if (!customerId) {
+                vehicleSelect.disabled = true;
+                return;
+            }
+
+            const customerVehicles = allVehicles.filter(function (option) {
+                return String(option.dataset.customer) === String(customerId);
+            });
+
+            customerVehicles.forEach(function (option) {
+                const newOption = option.cloneNode(true);
+                newOption.selected = newOption.value === currentVehicleId;
+                vehicleSelect.appendChild(newOption);
+            });
+
+            if (customerVehicles.length === 0) {
+                placeholder.textContent = 'Aucun véhicule pour ce client';
+                vehicleSelect.disabled = true;
+                return;
+            }
+
+            vehicleSelect.disabled = false;
+            vehicleSelect.value = customerVehicles.some(function (option) {
+                return option.value === currentVehicleId;
+            }) ? currentVehicleId : '';
+        }
+
+        refreshVehicles(true);
+
+        customerSelect.addEventListener('change', function () {
+            refreshVehicles(false);
+        });
+    });
+});
+</script>

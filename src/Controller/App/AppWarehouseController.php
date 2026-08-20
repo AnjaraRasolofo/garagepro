@@ -1,0 +1,12 @@
+<?php
+namespace App\Controller\App;
+
+use App\Entity\Warehouse; use App\Form\WarehouseType; use App\Repository\WarehouseRepository; use Doctrine\ORM\EntityManagerInterface; use Symfony\Bundle\FrameworkBundle\Controller\AbstractController; use Symfony\Component\HttpFoundation\Request; use Symfony\Component\HttpFoundation\Response; use Symfony\Component\Routing\Attribute\Route;
+#[Route('/app/stock/warehouses')] final class AppWarehouseController extends AbstractController {
+ #[Route('',name:'app_warehouses')] public function index(WarehouseRepository $r):Response{return $this->render('stock/warehouse/index.html.twig',['warehouses'=>$r->findActive(),'archives'=>$r->findArchived()]);}
+ #[Route('/new',name:'app_warehouse_new',methods:['GET','POST'])] public function new(Request $r,EntityManagerInterface $em):Response{return $this->form(new Warehouse(),$r,$em,false);}
+ #[Route('/{id}/edit',name:'app_warehouse_edit',methods:['GET','POST'])] public function edit(Warehouse $w,Request $r,EntityManagerInterface $em):Response{return $this->form($w,$r,$em,true);}
+ #[Route('/{id}/archive',name:'app_warehouse_archive',methods:['POST'])] public function archive(Warehouse $w,Request $r,EntityManagerInterface $em):Response{if(!$this->isCsrfTokenValid('archive-warehouse-'.$w->getId(),(string)$r->request->get('_token')))throw $this->createAccessDeniedException();foreach($w->getInventories() as $i)if((float)$i->getAvailableQuantity()>0){$this->addFlash('error','Ce magasin contient encore du stock. Transférez-le avant archivage.');return $this->redirectToRoute('app_warehouses');}$w->archive();$em->flush();return $this->redirectToRoute('app_warehouses');}
+ #[Route('/{id}/restore',name:'app_warehouse_restore',methods:['POST'])] public function restore(Warehouse $w,Request $r,EntityManagerInterface $em):Response{if(!$this->isCsrfTokenValid('restore-warehouse-'.$w->getId(),(string)$r->request->get('_token')))throw $this->createAccessDeniedException();$w->restore();$em->flush();return $this->redirectToRoute('app_warehouses');}
+ private function form(Warehouse $w,Request $r,EntityManagerInterface $em,bool $edit):Response{$f=$this->createForm(WarehouseType::class,$w);$f->handleRequest($r);if($f->isSubmitted()&&$f->isValid()){$em->persist($w);$em->flush();return $this->redirectToRoute('app_warehouses');}return $this->render('stock/warehouse/form.html.twig',['form'=>$f,'warehouse'=>$w,'editing'=>$edit]);}
+}

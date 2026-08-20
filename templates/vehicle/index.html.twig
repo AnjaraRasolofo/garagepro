@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+{% block title %}Véhicules · Garage CM{% endblock %}
+{% block body %}
+<div class="title">
+    <div>
+        <h1>Véhicules</h1>
+        <p>Parc automobile et historique des interventions.</p>
+    </div>
+    <div class="actions">
+        <a class="button secondary" href="{{ path('app_vehicle_archives') }}">Véhicules archivés</a>
+        <a class="button" href="{{ path('app_vehicle_new') }}">+ Nouveau véhicule</a>
+    </div>
+</div>
+{% for message in app.flashes('success') %}
+    <div class="alert success">{{ message }}</div>
+{% endfor %}
+<section class="panel vehicle-toolbar">
+    <form method="get" action="{{ path('app_vehicles') }}" class="inline vehicle-search">
+        <input name="search" value="{{ search }}" placeholder="Immatriculation, VIN, marque ou client">
+        <button type="submit">Rechercher</button>
+        {% if search %}
+            <a class="button secondary" href="{{ path('app_vehicles') }}">Réinitialiser</a>
+        {% endif %}
+    </form>
+</section>
+<section class="panel">
+    <div class="table">
+        <table>
+            <thead>
+                <tr>
+                    <th>Immatriculation</th>
+                    <th>Véhicule</th>
+                    <th>Propriétaire</th>
+                    <th>Kilométrage</th>
+                    <th>Statut</th>
+                    <th>Réparations</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for v in vehicles %}
+                <tr>
+                    <td><strong>{{ v.number }}</strong><br><small>{{ v.vin|default('VIN non renseigné') }}</small></td>
+                    <td>{{ v.brand }} {{ v.model }}<br><small>{{ v.year }} · {{ v.fuel_type|default('Carburant non renseigné') }}</small></td>
+                    <td>{{ v.customer_name }}</td><td>{{ v.mileage is not null ? v.mileage|number_format(0, ',', ' ') ~ ' km' : '—' }}</td>
+                    <td><span class="badge {{ v.status == 'active' ? 'ok' : (v.status == 'in_repair' ? 'info' : '') }}">{{ v.status == 'active' ? 'Actif' : (v.status == 'in_repair' ? 'En réparation' : 'Inactif') }}</span></td>
+                    <td>{{ v.repairs_count }}</td>
+                    <td class="actions-cell">
+                        <details class="context-menu"><summary aria-label="Actions pour {{ v.number }}"><span aria-hidden="true">⋮</span></summary>
+                        <div class="context-menu-dropdown"><a href="{{ path('app_vehicle_history',{id:v.id}) }}"><span>🕘</span>Historique</a>
+                            <a href="{{ path('app_vehicle_edit',{id:v.id}) }}"><span>✏️</span>Modifier</a>
+                            <form method="post" action="{{ path('app_vehicle_archive',{id:v.id}) }}" onsubmit="return confirm('Archiver ce véhicule ? Il restera conservé dans la base.');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('archive-vehicle-' ~ v.id) }}">
+                                <button type="submit" class="context-danger"><span>📦</span>Archiver</button>
+                            </form>
+                        </div>
+                        </details>
+                    </td>
+                </tr>
+{% else %}<tr><td colspan="7" class="empty">Aucun véhicule actif trouvé.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

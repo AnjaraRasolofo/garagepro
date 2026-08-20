@@ -1,0 +1,25 @@
+{{ form_start(customerForm, {attr: {novalidate: 'novalidate'}}) }}
+<div class="form-body">
+    {{ form_errors(customerForm) }}
+    <div class="section-title">Identité et catégorie</div>
+    <div class="form-grid cols-3">
+        {{ form_row(customerForm.type) }}
+        {{ form_row(customerForm.firstname) }}
+        {{ form_row(customerForm.lastname) }}
+    </div>
+    <div class="section-title section-space">Coordonnées</div>
+    <div class="form-grid cols-2">
+        {{ form_row(customerForm.phone) }}
+        {{ form_row(customerForm.email) }}
+        <div class="full">{{ form_row(customerForm.address) }}</div>
+    </div>
+</div>
+<footer class="action-bar">
+    <small>Les champs obligatoires sont signalés automatiquement.</small>
+    <div class="actions">
+        <a class="button secondary" href="{{ path('app_customers') }}">Annuler</a>
+        {% if allow_vehicle|default(false) %}<button type="submit" name="saveAndVehicle" value="1" class="button secondary">Enregistrer + véhicule</button>{% endif %}
+        <button type="submit" class="button">{{ submit_label|default('Enregistrer') }}</button>
+    </div>
+</footer>
+{{ form_end(customerForm) }}

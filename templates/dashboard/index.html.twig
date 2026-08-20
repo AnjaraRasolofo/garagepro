@@ -1,0 +1,108 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord · Garage CM{% endblock %}
+
+{% block body %}
+    <div class="title">
+        <div>
+            <h1>Tableau de bord</h1>
+            <p>Vue consolidée de l’activité du garage.</p>
+        </div>
+        <form class="inline" method="get">
+            <label>Du<input type="date" name="dateFrom" value="{{ app.request.query.get('dateFrom') }}"></label>
+            <label>Au<input type="date" name="dateTo" value="{{ app.request.query.get('dateTo') }}"></label>
+            <button>Filtrer</button>
+        </form>
+    </div>
+    <section class="stats cols-5">
+        <article><b>{{ stats.clients }}</b><span>Clients</span></article>
+        <article><b>{{ stats.vehicles }}</b><span>Véhicules</span></article>
+        <article><b>{{ stats.openRepairs }}</b><span>Travaux en cours</span></article>
+        <article><b>{{ stats.revenue|number_format(0,',',' ') }} Ar</b><span>Encaissements</span></article>
+        <article><b>{{ stats.lowStock }}</b><span>Alertes stock</span></article>
+    </section>
+    <div class="grid equal">
+        <section class="panel">
+            <h2>Réparations récentes</h2>
+            <div class="table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ordre</th>
+                            <th>Véhicule</th>
+                            <th>Client</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in stats.recentRepairs %}
+                        <tr>
+                            <td><a href="{{ path('app_repair_timeline',{id:r.id}) }}"><strong>{{ r.reference }}</strong></a><br><small>{{ r.date }}</small></td>
+                            <td>{{ r.registration }}<br><small>{{ r.brand }} {{ r.model }}</small></td>
+                            <td>{{ r.customer_name }}</td>
+                            <td><span class="badge">{{ r.status }}</span></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="empty">Aucune réparation.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="panel">
+            <h2>Alertes stock</h2>
+            <div class="table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Référence</th>
+                            <th>Pièce</th>
+                            <th>Disponible</th>
+                            <th>Minimum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in stats.stockAlerts %}
+                        <tr class="danger-row">
+                            <td>{{ p.reference|default('—') }}</td>
+                            <td>{{ p.name }}</td>
+                            <td><strong>{{ p.quantity }}</strong></td>
+                            <td>{{ p.min_quantity }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="empty">Aucune alerte.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+    <div class="grid three">
+        <section class="panel">
+            <h2>Réparations par statut</h2>
+            {% for x in stats.repairsByStatus %}
+            <div class="result"><span>{{ x.status }}</span><strong>{{ x.total }}</strong></div>
+            {% endfor %}
+        </section>
+        <section class="panel">
+            <h2>Productivité équipe</h2>
+            {% for x in stats.topEmployees %}
+            <div class="result"><span>{{ x.employee_name }}<br><small>{{ x.hours }} heures</small></span><strong>{{ x.interventions }}</strong></div>
+            {% else %}
+            <div class="empty">Aucune donnée.</div>
+            {% endfor %}
+        </section>
+        <section class="panel">
+            <h2>Pièces les plus utilisées</h2>
+            {% for x in stats.topParts %}
+            <div class="result"><span>{{ x.name }}<br><small>{{ x.reference }}</small></span><strong>{{ x.quantity }}</strong></div>
+            {% else %}
+            <div class="empty">Aucune donnée.</div>
+            {% endfor %}
+        </section>
+    </div>
+{% endblock %}

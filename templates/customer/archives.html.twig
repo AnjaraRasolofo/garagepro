@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+{% block title %}Clients archivés · Garage CM{% endblock %}
+{% block body %}
+<div class="title"><div><h1>Clients archivés</h1><p>Clients retirés de la liste, mais conservés pour le contrôle et l’historique.</p></div><a class="button secondary" href="{{ path('app_customers') }}">Retour aux clients</a></div>
+{% for message in app.flashes('success') %}<div class="alert success">{{ message }}</div>{% endfor %}
+<section class="panel"><div class="table"><table>
+    <thead><tr><th>Client</th><th>Contact</th><th>Archivé le</th><th>Actions</th></tr></thead>
+    <tbody>{% for customer in customers %}<tr>
+        <td><strong>{{ customer.firstname }} {{ customer.lastname }}</strong><br><small>{{ customer.address }}</small></td>
+        <td>{{ customer.phone|default('—') }}<br><small>{{ customer.email|default('—') }}</small></td>
+        <td>{{ customer.archivedAt|date('d/m/Y à H:i') }}</td>
+        <td class="actions-cell">
+            <details class="context-menu">
+                <summary aria-label="Afficher les actions de {{ customer.firstname }} {{ customer.lastname }}">
+                    <span aria-hidden="true">⋮</span>
+                </summary>
+
+                <div class="context-menu-dropdown">
+                    <a href="{{ path('app_customer_history', {id: customer.id}) }}">
+                        <span aria-hidden="true">🕘</span>
+                        Historique
+                    </a>
+
+                    <form
+                        method="post"
+                        action="{{ path('app_customer_restore', {id: customer.id}) }}"
+                        onsubmit="return confirm('Voulez-vous restaurer ce client dans la liste active ?');"
+                    >
+                        <input
+                            type="hidden"
+                            name="_token"
+                            value="{{ csrf_token('restore-customer-' ~ customer.id) }}"
+                        >
+                        <button type="submit" class="context-restore">
+                            <span aria-hidden="true">↩</span>
+                            Restaurer
+                        </button>
+                    </form>
+                </div>
+            </details>
+        </td>
+    </tr>{% else %}<tr><td colspan="4" class="empty">Aucun client archivé.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

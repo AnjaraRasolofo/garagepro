@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+    
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Connexion · Garage CM</title>
+        <link rel="stylesheet" href="/css/app.css">
+    </head>
+    
+    <body class="login-page">
+        <section class="login-card">
+            <div class="brand big">Garage<span> CM</span></div>
+            <h1>Bienvenue</h1>
+            <p>Connectez-vous à votre espace de gestion.</p>
+            {% if error %}
+                <div class="alert error">Identifiants incorrects ou compte désactivé.</div>
+            {% endif %}
+            <form method="post" class="stack">
+                <label>Email<input type="email" name="_username" required autocomplete="email" value="{{ last_username }}"></label>
+                <label>Mot de passe<input type="password" name="_password" required autocomplete="current-password"></label>
+                <button>Se connecter</button>
+            </form>
+        </section>
+    </body>
+    
+</html>

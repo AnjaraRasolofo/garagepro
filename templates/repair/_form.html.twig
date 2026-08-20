@@ -1,0 +1,70 @@
+{% set editing = repair.id is not null %}
+<form class="module-form-card" method="post">
+    <input type="hidden" name="_token" value="{{ csrf_token(repair.id ? 'repair-form-'~repair.id : 'repair-form') }}">
+    <div class="module-form-head">
+        <span>🔧</span>
+        <div>
+            <h1>{{ editing ? 'Modifier l’ordre de réparation' : 'Nouvel ordre de réparation' }}</h1>
+            <p>{{ editing ? repair.reference : 'Créer un nouvel ordre pour un véhicule.' }}</p>
+        </div>
+        <a class="button secondary" href="{{ editing ? path('app_repair_timeline',{id:repair.id}) : path('app_repairs') }}">Annuler</a>
+    </div>
+    <div class="module-form-body">
+        <section>
+            <h2>Identification</h2>
+            <div class="form-grid three">
+                <label>Référence<input name="reference" value="{{ repair.reference }}" placeholder="Générée automatiquement"></label>
+                <label>Date<input type="date" name="date" required value="{{ repair.date ? repair.date|date('Y-m-d') : 'now'|date('Y-m-d') }}"></label>
+                <label>Statut
+                    <select name="status">
+                        {% for s in statuses %}
+                        <option value="{{ s.value }}" {{ repair.status and repair.status.value == s.value ? 'selected' }}>{{ s.value|replace({'_':' '}) }}
+
+                        </option>{% endfor %}
+                    </select>
+                </label>
+            </div>
+        </section>
+        <section>
+            <h2>Véhicule et rendez-vous</h2>
+            <div class="form-grid two">
+                <label>
+                    Véhicule
+                    <select name="vehicleId" required>
+                        <option value="">Sélectionner</option>
+                        {% for v in vehicles %}
+                        <option 
+                            value="{{ v.id }}" {{ repair.vehicle and repair.vehicle.id == v.id ? 'selected' }}>{{ v.number }} · {{ v.brand }} {{ v.model }} · {{ v.customer.firstname }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>
+                    Rendez-vous d’origine
+                    <select name="appointmentId">
+                        <option value="">Sans rendez-vous</option>
+                        {% for a in appointments %}
+                        <option 
+                            value="{{ a.id }}" {{ repair.appointment and repair.appointment.id == a.id ? 'selected' }}>{{ a.scheduledAt|date('d/m/Y H:i') }} · {{ a.vehicle.number }} · {{ a.customer.firstname }}
+                        </option>{% endfor %}
+                    </select>
+                </label>
+                <label>
+                    Statut
+                    <select name="status" required>
+                        {% for status in statuses %}<option value="{{ status.value }}" {{ repair.status and repair.status.value == status.value ? 'selected' }}>{{ status.value|replace({'_':' '}) }}</option>{% endfor %}
+                    </select>
+                </label>
+           
+                <label class="full">
+                    Notes atelier
+                    <textarea name="notes" rows="5">{{ repair.notes }}</textarea>
+                </label>
+            </div>
+        </section>
+    </div>
+    <div class="module-actions">
+        <a class="button secondary" href="{{ path('app_repairs') }}">Annuler</a>
+        <button class="button">Enregistrer</button>
+    </div>
+</form>

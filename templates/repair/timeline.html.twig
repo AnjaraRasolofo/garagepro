@@ -1,0 +1,202 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ repair.reference }} · Garage CM{% endblock %}
+
+{% block body %}
+{% set statusLabels = {
+    'DRAFT':'Brouillon','OPEN':'Ouvert','DIAGNOSIS':'Diagnostic en cours',
+    'WAITING_QUOTE':'En attente de devis','QUOTE_PENDING':'Devis en attente',
+    'WAITING_APPROVAL':'En attente d’approbation','APPROVED':'Approuvé',
+    'IN_PROGRESS':'En cours de réparation','WAITING_PARTS':'En attente de pièces',
+    'PAUSED':'Suspendu','COMPLETED':'Réparation terminée',
+    'READY':'Prêt à être livré','DELIVERED':'Véhicule livré','CANCELLED':'Annulé'
+} %}
+{% set currentStatus = repair.status|upper %}
+
+<div class="module-page">
+    <div class="module-hero">
+        <div>
+            <small>ORDRE DE RÉPARATION</small>
+            <h1>{{ repair.reference }}</h1>
+            <p>
+                {{ repair.customer_name }} ·
+                <a href="{{ path('app_vehicle_history',{id:repairEntity.vehicle.id}) }}">{{ repair.registration }}</a>
+                · {{ repair.brand }} {{ repair.model }}
+            </p>
+        </div>
+        <div class="hero-actions">
+            <span class="badge status-{{ repair.status|lower }}">
+                {{ statusLabels[currentStatus]|default(repair.status|replace({'_':' '})|title) }}
+            </span>
+            <a class="button secondary" href="{{ path('app_repair_edit',{id:repair.id}) }}">Modifier l’ordre</a>
+        </div>
+    </div>
+
+    <div class="module-grid">
+        <section class="panel span-two">
+            <h2>Chronologie de l’atelier</h2>
+            <div class="timeline">
+                <article><span>1</span><div><strong>Ouverture de l’ordre</strong><small>{{ repair.date|date('d/m/Y') }}</small><p>{{ repair.notes|default('Aucune note initiale.') }}</p></div></article>
+                {% for diagnostic in diagnostics %}
+                    <article><span>2</span><div><strong>Diagnostic · {{ diagnostic.employee_name }}</strong><small>{{ diagnostic.diagnosed_at|date('d/m/Y H:i') }}</small><p>{{ diagnostic.symptoms }}{% if diagnostic.identified_causes %}<br>{{ diagnostic.identified_causes }}{% endif %}</p></div></article>
+                {% endfor %}
+                {% for quote in quotes %}
+                    <article><span>3</span><div><strong>Devis {{ quote.number }}</strong><small>{{ quote.status|replace({'_':' '})|title }} · {{ quote.total|number_format(0,',',' ') }} Ar</small></div></article>
+                {% endfor %}
+                {% for intervention in interventions %}
+                    <article><span>4</span><div><strong>{{ intervention.title }}</strong><small>{{ intervention.employees|default('Non affecté') }}</small><p>{{ intervention.description }}</p></div></article>
+                {% endfor %}
+                {% if qualityControl %}<article><span>5</span><div><strong>Contrôle qualité</strong><small>{{ qualityControl.controller_name }}</small><p>{{ qualityControl.compliant ? 'Conforme' : 'Anomalies détectées' }}</p></div></article>{% endif %}
+                {% if delivery %}<article><span>6</span><div><strong>Véhicule livré</strong><small>{{ delivery.delivered_at|date('d/m/Y H:i') }}</small></div></article>{% endif %}
+            </div>
+
+            <div class="title"><div><h2>Services et travaux</h2><p>Choisissez une proposition ou créez un nouveau service.</p></div></div>
+            <form method="post" action="{{ path('app_repair_service_add',{id:repair.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('repair-service-add-'~repair.id) }}">
+                <div class="form-grid">
+                    <label>Proposition
+                        <select id="service-template" name="workTaskId">
+                            <option value="">Créer un nouveau service</option>
+                            {% for service in serviceTemplates|default([]) %}
+                                <option value="{{ service.id }}" data-title="{{ service.title }}" data-description="{{ service.description|default('') }}" data-price="{{ service.defaultLaborCost|default(0) }}">{{ service.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label>Nom du service<input id="service-title" name="title" placeholder="Exemple : Vidange moteur" required></label>
+                    <label>Coût du service<input id="service-price" type="number" name="laborCost" min="0" step="0.01" required></label>
+                </div>
+                <label>Description<textarea id="service-description" name="description" rows="3"></textarea></label>
+                <button class="button" type="submit">Ajouter le service</button>
+            </form>
+
+            <div class="table">
+                <table>
+                    <thead><tr><th>Service</th><th>Description</th><th>Coût</th><th>Actions</th></tr></thead>
+                    <tbody>
+                        {% set serviceCount = 0 %}
+                        {% for line in repairEntity.repairLines %}
+                            {% if line.title != 'Pièces utilisées' %}
+                                {% set serviceCount = serviceCount + 1 %}
+                                <tr>
+                                    <td colspan="4">
+                                        <form class="module-toolbar" method="post" action="{{ path('app_repair_service_update',{id:repair.id,lineId:line.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('repair-service-update-'~line.id) }}">
+                                            <input name="title" value="{{ line.title }}" required>
+                                            <input name="description" value="{{ line.description }}" placeholder="Description">
+                                            <input type="number" name="laborCost" min="0" step="0.01" value="{{ line.laborCost }}" required>
+                                            <button class="button secondary" type="submit">Modifier</button>
+                                        </form>
+                                        <form method="post" action="{{ path('app_repair_service_remove',{id:repair.id,lineId:line.id}) }}" onsubmit="return confirm('Supprimer ce service ?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('repair-service-remove-'~line.id) }}">
+                                            <button class="button secondary" type="submit">Supprimer</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                        {% if serviceCount == 0 %}<tr><td colspan="4" class="empty">Aucun service ajouté.</td></tr>{% endif %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="title"><div><h2>Pièces utilisées</h2><p>Indiquez la quantité et le prix appliqué.</p></div></div>
+            <form class="module-toolbar" method="post" action="{{ path('app_repair_part_add',{id:repair.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('repair-part-add-'~repair.id) }}">
+                <select id="repair-part-select" name="partId" required>
+                    <option value="">Sélectionner une pièce…</option>
+                    {% for part in availableParts %}
+                        <option value="{{ part.id }}" data-price="{{ part.price|default(0) }}" {{ part.quantity <= 0 ? 'disabled' }}>{{ part.reference }} · {{ part.name }} — stock : {{ part.quantity }}</option>
+                    {% endfor %}
+                </select>
+                <input type="number" name="quantity" min="0.01" step="0.01" value="1" placeholder="Quantité" required>
+                <input id="repair-part-price" type="number" name="unitPrice" min="0" step="0.01" placeholder="Prix unitaire" required>
+                <button class="button" type="submit">Ajouter la pièce</button>
+            </form>
+
+            <div class="table">
+                <table>
+                    <thead><tr><th>Référence</th><th>Pièce</th><th>Quantité et prix</th><th>Total</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% set partCount = 0 %}
+                        {% for line in repairEntity.repairLines %}
+                            {% for usedPart in line.parts %}
+                                {% set partCount = partCount + 1 %}
+                                <tr>
+                                    <td>{{ usedPart.part.reference }}</td><td>{{ usedPart.part.name }}</td>
+                                    <td>
+                                        <form class="module-toolbar" method="post" action="{{ path('app_repair_part_update',{id:repair.id,partLineId:usedPart.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('repair-part-update-'~usedPart.id) }}">
+                                            <input type="number" name="quantity" min="0.01" step="0.01" value="{{ usedPart.quantity }}" required>
+                                            <input type="number" name="unitPrice" min="0" step="0.01" value="{{ usedPart.price }}" required>
+                                            <button class="button secondary" type="submit">Modifier</button>
+                                        </form>
+                                    </td>
+                                    <td class="money">{{ usedPart.total|number_format(0,',',' ') }} Ar</td>
+                                    <td>
+                                        <form method="post" action="{{ path('app_repair_part_remove',{id:repair.id,partLineId:usedPart.id}) }}" onsubmit="return confirm('Retirer cette pièce ?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('repair-part-remove-'~usedPart.id) }}">
+                                            <button class="button secondary" type="submit">Retirer</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% endfor %}
+                        {% if partCount == 0 %}<tr><td colspan="5" class="empty">Aucune pièce utilisée.</td></tr>{% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="side-stack">
+            <section class="panel">
+                <h2>Changer le statut</h2>
+                <form method="post" action="{{ path('app_repair_status',{id:repair.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('repair-status-'~repair.id) }}">
+                    <select name="status" required>
+                        {% for status in statuses %}
+                            {% set statusKey = status.value|upper %}
+                            <option value="{{ status.value }}" {{ repair.status == status.value ? 'selected' }}>{{ statusLabels[statusKey]|default(status.value|replace({'_':' '})|title) }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="button full-button" type="submit">Mettre à jour</button>
+                </form>
+            </section>
+
+            <section class="panel"><h2>Récapitulatif</h2><p>Total de l’ordre</p><p class="money"><strong>{{ repairEntity.total|default(0)|number_format(0,',',' ') }} Ar</strong></p></section>
+
+            <section class="panel">
+                <h2>Commercial</h2>
+                {% if invoice %}
+                    <p>Facture <a href="{{ path('app_billing_show',{id:invoice.id}) }}"><strong>{{ invoice.invoice_number }}</strong></a></p>
+                    <p>Solde : <strong>{{ (invoice.total-invoice.paid_amount)|number_format(0,',',' ') }} Ar</strong></p>
+                {% else %}
+                    <form method="post" action="{{ path('app_billing_generate',{id:repair.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('invoice-generate-'~repair.id) }}"><button class="button full-button" type="submit">Générer la facture</button></form>
+                {% endif %}
+                <a class="button secondary full-button" href="{{ path('app_quote_new') }}">Créer un devis</a>
+            </section>
+        </aside>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const partSelect = document.getElementById('repair-part-select');
+    const partPrice = document.getElementById('repair-part-price');
+    if (partSelect && partPrice) {
+        partSelect.addEventListener('change', function () {
+            partPrice.value = partSelect.options[partSelect.selectedIndex].dataset.price || '0';
+        });
+    }
+
+    const serviceSelect = document.getElementById('service-template');
+    if (serviceSelect) {
+        serviceSelect.addEventListener('change', function () {
+            const option = serviceSelect.options[serviceSelect.selectedIndex];
+            document.getElementById('service-title').value = option.dataset.title || '';
+            document.getElementById('service-description').value = option.dataset.description || '';
+            document.getElementById('service-price').value = option.dataset.price || '';
+        });
+    }
+});
+</script>
+{% endblock %}

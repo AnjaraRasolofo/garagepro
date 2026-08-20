@@ -1,0 +1,3 @@
+<?php
+namespace App\Form; use App\Entity\Warehouse; use Symfony\Component\Form\AbstractType; use Symfony\Component\Form\FormBuilderInterface; use Symfony\Component\OptionsResolver\OptionsResolver;
+final class WarehouseType extends AbstractType {public function buildForm(FormBuilderInterface $b,array $o):void{$b->add('name',null,['label'=>'Nom du magasin','attr'=>['placeholder'=>'Ex. Magasin principal']])->add('code',null,['label'=>'Code','attr'=>['placeholder'=>'Ex. MAG-01']])->add('address',null,['label'=>'Adresse','required'=>false]);}public function configureOptions(OptionsResolver $r):void{$r->setDefaults(['data_class'=>Warehouse::class]);}}

@@ -1,0 +1,4 @@
+document.addEventListener('click',(event)=>{document.querySelectorAll('.context-menu[open]').forEach((menu)=>{if(!menu.contains(event.target))menu.removeAttribute('open');});});
+document.querySelectorAll('.context-menu').forEach((menu)=>menu.addEventListener('toggle',()=>{if(menu.open)document.querySelectorAll('.context-menu[open]').forEach((other)=>{if(other!==menu)other.removeAttribute('open');});}));
+const movementForm=document.querySelector('#stock-movement-form');
+if(movementForm){const type=movementForm.querySelector('[name$="[type]"]');const destination=movementForm.querySelector('.destination-field');const refresh=()=>{const transfer=type?.value==='transfer';destination?.classList.toggle('is-hidden',!transfer);destination?.querySelector('select')?.toggleAttribute('required',transfer);};type?.addEventListener('change',refresh);refresh();}

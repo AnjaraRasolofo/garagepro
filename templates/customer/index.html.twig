@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Clients · Garage CM{% endblock %}
+
+{% block body %}
+    <div class="title">
+        <div>
+            <h1>Clients</h1>
+            <p>Coordonnées, véhicules et activité associée.</p>
+        </div>
+         <div class="actions">
+            <a class="button secondary" href="{{ path('app_customer_archives') }}">Clients archivés</a>
+            <a class="button" href="{{ path('app_customer_new') }}">+ Nouveau client</a>
+        </div>
+    </div>
+
+    {% for message in app.flashes('success') %}<div class="alert success">{{ message }}</div>{% endfor %}
+
+    <section class="panel customer-toolbar">
+        <form method="get" action="{{ path('app_customers') }}" class="inline customer-search">
+            <input name="search" value="{{ search }}" placeholder="Nom, téléphone ou email" aria-label="Rechercher un client">
+            <button type="submit">Rechercher</button>
+            {% if search %}<a class="button secondary" href="{{ path('app_customers') }}">Réinitialiser</a>{% endif %}
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Contact</th>
+                        <th>Type</th>
+                        <th>Véhicules</th>
+                        <th>Réparations</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in customers %}
+                    <tr>
+                        <td><strong>{{ c.firstname }} {{ c.lastname }}</strong><br><small>{{ c.address }}</small></td>
+                        <td>{{ c.phone|default('—') }}<br><small>{{ c.email }}</small></td>
+                        <td><span class="badge">{{ c.type }}</span></td>
+                        <td>{{ c.vehicles_count }}</td>
+                        <td>{{ c.repairs_count }}</td>
+                        <td class="actions-cell">
+                            <details class="context-menu">
+                                <summary aria-label="Afficher les actions de {{ c.firstname }} {{ c.lastname }}">
+                                    <span aria-hidden="true">⋮</span>
+                                </summary>
+
+                                <div class="context-menu-dropdown">
+                                    <a href="{{ path('app_customer_history', {id: c.id}) }}">
+                                        <span>🕘</span>
+                                        Historique
+                                    </a>
+
+                                    <a href="{{ path('app_customer_edit', {id: c.id}) }}">
+                                        <span>✏️</span>
+                                        Modifier
+                                    </a>
+
+                                    <form
+                                        method="post"
+                                        action="{{ path('app_customer_archive', {id: c.id}) }}"
+                                        onsubmit="return confirm('Voulez-vous vraiment archiver ce client ? Il restera conservé dans la base de données.');"
+                                    >
+                                        <input
+                                            type="hidden"
+                                            name="_token"
+                                            value="{{ csrf_token('archive-customer-' ~ c.id) }}"
+                                        >
+
+                                        <button type="submit" class="context-danger">
+                                            <span>📦</span>
+                                            Archiver
+                                        </button>
+                                    </form>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="empty">Aucun client.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}
